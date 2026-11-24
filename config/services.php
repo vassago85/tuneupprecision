@@ -50,4 +50,13 @@ return [
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
     ],
 
+    // Gotenberg (Chromium-as-a-service) renders the participation certificate
+    // PDFs. Locally: `docker run --rm -p 3000:3000 gotenberg/gotenberg:8`.
+    // In the docker-compose production stack: service named "gotenberg" on
+    // the internal network, so GOTENBERG_URL=http://gotenberg:3000.
+    'gotenberg' => [
+        'url' => env('GOTENBERG_URL', 'http://localhost:3000'),
+        'timeout' => (int) env('GOTENBERG_TIMEOUT', 30),
+    ],
+
 ];
