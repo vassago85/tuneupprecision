@@ -48,6 +48,7 @@ x-app-environment: &app-environment
   EFT_ACCOUNT_NAME: ${EFT_ACCOUNT_NAME:-Tune Up Long Range Precision Shooting}
   EFT_ACCOUNT_NUMBER: ${EFT_ACCOUNT_NUMBER:-}
   EFT_BRANCH_CODE: ${EFT_BRANCH_CODE:-250655}
+  GOTENBERG_URL: ${GOTENBERG_URL:-http://gotenberg:3000}
 
 services:
   app:
@@ -90,6 +91,23 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-tuneup} -d ${DB_DATABASE:-tuneupprecision}"]
       interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Gotenberg renders the participation certificate HTML to PDF (headless
+  # Chromium). Isolated from the PHP image so Chrome never ships in app/queue/
+  # scheduler. Not exposed to the host - only the app/queue containers talk to
+  # it on the internal network.
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    container_name: tuneupprecision-gotenberg
+    restart: unless-stopped
+    command: ["gotenberg", "--api-port=3000", "--api-timeout=60s"]
+    networks:
+      - tuneupprecision-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/health"]
+      interval: 15s
       timeout: 5s
       retries: 5
 
