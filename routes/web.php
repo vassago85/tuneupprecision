@@ -12,6 +12,9 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LlmsTxtController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\Payment\PaystackCallbackController;
+use App\Http\Controllers\Payment\PaystackCheckoutController;
+use App\Http\Controllers\Payment\PaystackWebhookController;
 use App\Http\Controllers\RangeController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
@@ -92,6 +95,22 @@ Route::post('/testimonials', [TestimonialController::class, 'store'])
     ->name('testimonials.store');
 Route::get('/testimonials/thanks', [TestimonialController::class, 'thanks'])
     ->name('testimonials.thanks');
+
+// Paystack card gateway. Dirk receives the money via a Paystack subaccount
+// that settles directly to his bank; the platform (Charsley Digital) is
+// only the Paystack conduit. See App\Services\Paystack\PaystackClient.
+//   start    — POST, signed by the confirmation page so a stale reference
+//              can't be used to spin up an arbitrary charge.
+//   callback — GET, signed by start(). Verifies the transaction server-side
+//              before trusting the browser's reference.
+//   webhook  — POST from Paystack itself; HMAC verified. CSRF-exempt.
+Route::post('/pay/paystack/{type}/{reference}/start', [PaystackCheckoutController::class, 'start'])
+    ->where('type', 'booking|order')
+    ->name('payments.paystack.start');
+Route::get('/pay/paystack/callback', PaystackCallbackController::class)
+    ->name('payments.paystack.callback');
+Route::post('/pay/paystack/webhook', PaystackWebhookController::class)
+    ->name('payments.paystack.webhook');
 
 Route::view('/legal', 'legal.index')->name('legal.index');
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');

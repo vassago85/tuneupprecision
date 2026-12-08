@@ -59,4 +59,22 @@ return [
         'timeout' => (int) env('GOTENBERG_TIMEOUT', 30),
     ],
 
+    // Paystack (card gateway). Tune Up Precision rides on Charsley Digital's
+    // Paystack merchant account and settles to Dirk's bank account via a
+    // Paystack subaccount (ACCT_…) — see config/paystack.php and
+    // App\Support\PaystackSettings for the subaccount code. Test keys start
+    // sk_test_/pk_test_ and are safe in local .env; live keys (sk_live_/
+    // pk_live_) only ever sit in the server .env. Leaving secret_key blank
+    // disables the "Pay by card" button and keeps checkout on EFT.
+    'paystack' => [
+        'public_key' => env('PAYSTACK_PUBLIC_KEY'),
+        'secret_key' => env('PAYSTACK_SECRET_KEY'),
+        // Paystack signs webhooks with the secret key by default. Set this
+        // only if a dedicated signing secret is issued; blank falls back
+        // to secret_key (see PaystackClient::webhookSigningSecret()).
+        'webhook_secret' => env('PAYSTACK_WEBHOOK_SECRET'),
+        'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+        'currency' => env('PAYSTACK_CURRENCY', 'ZAR'),
+    ],
+
 ];

@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\PlaceBooking;
+use App\Http\Controllers\Payment\PaystackCheckoutController;
 use App\Mail\BookingPlaced;
 use App\Models\Booking;
 use App\Models\TrainingEvent;
 use App\Support\Eft;
 use App\Support\OwnerInbox;
+use App\Support\PaystackSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -94,10 +97,25 @@ class BookingController extends Controller
             return redirect()->route('courses');
         }
 
+        $paystackEnabled = PaystackSettings::enabled()
+            && (int) $booking->amount_cents > 0
+            && PaystackCheckoutController::canPay($booking);
+
+        $paystackStartUrl = $paystackEnabled
+            ? URL::temporarySignedRoute(
+                'payments.paystack.start',
+                now()->addHours(2),
+                ['type' => 'booking', 'reference' => $booking->reference],
+            )
+            : null;
+
         return view('bookings.confirmed', [
             'booking' => $booking,
             'event' => $booking->trainingEvent,
             'eft' => Eft::details(),
+            'paystackEnabled' => $paystackEnabled,
+            'paystackStartUrl' => $paystackStartUrl,
+            'paystackStatus' => session('paystack.status'),
         ]);
     }
 }

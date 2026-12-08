@@ -10,12 +10,14 @@ enum PaymentMethod: string implements HasLabel
 {
     case Eft = 'eft';
     case Gateway = 'gateway';
+    case Paystack = 'paystack';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Eft => 'EFT',
             self::Gateway => 'Gateway',
+            self::Paystack => 'Card (Paystack)',
         };
     }
 }

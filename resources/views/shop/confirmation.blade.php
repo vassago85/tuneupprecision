@@ -28,6 +28,20 @@
           <div class="due"><dt>To pay</dt><dd>{{ $order->total }}</dd></div>
         </dl>
 
+        @if (($paystackStatus ?? null) === 'failed')
+          <p class="confirm-note" role="alert">Card payment didn't go through — nothing has been charged. Try again or pay by EFT.</p>
+        @elseif (($paystackStatus ?? null) === 'verify_failed' || ($paystackStatus ?? null) === 'initialize_failed')
+          <p class="confirm-note" role="alert">We couldn't reach the card gateway. Please try again in a moment, or pay by EFT below.</p>
+        @endif
+
+        @if (! empty($paystackEnabled) && ! empty($paystackStartUrl))
+          <form class="pay-card-form" method="POST" action="{{ $paystackStartUrl }}">
+            @csrf
+            <button type="submit" class="btn btn-primary">Pay {{ $order->total }} by card</button>
+            <p class="product-meta">Secure checkout via Paystack. Or pay by EFT using the details below.</p>
+          </form>
+        @endif
+
         <div class="eft-box">
           <h3>Bank details</h3>
           <dl>

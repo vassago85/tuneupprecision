@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Payment\PaystackCheckoutController;
 use App\Models\Order;
 use App\Models\Product;
 use App\Shop\Cart;
 use App\Shop\PlaceShopOrder;
 use App\Support\Eft;
+use App\Support\PaystackSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -198,9 +201,24 @@ class ShopController extends Controller
             return redirect()->route('shop');
         }
 
+        $paystackEnabled = PaystackSettings::enabled()
+            && $order->totalCents() > 0
+            && PaystackCheckoutController::canPay($order);
+
+        $paystackStartUrl = $paystackEnabled
+            ? URL::temporarySignedRoute(
+                'payments.paystack.start',
+                now()->addHours(2),
+                ['type' => 'order', 'reference' => $order->reference],
+            )
+            : null;
+
         return view('shop.confirmation', [
             'order' => $order,
             'eft' => Eft::details(),
+            'paystackEnabled' => $paystackEnabled,
+            'paystackStartUrl' => $paystackStartUrl,
+            'paystackStatus' => session('paystack.status'),
         ]);
     }
 }
