@@ -158,9 +158,11 @@ class PaystackCheckoutTest extends TestCase
             ]),
         ]);
 
-        $callback = URL::signedRoute('payments.paystack.callback', [
-            'reference' => $booking->reference,
-        ]);
+        // The real callback URL we sign has no reference baked in — Paystack
+        // appends `trxref` and `reference` on the redirect, and the handler
+        // reads them from the query string.
+        $callback = URL::signedRoute('payments.paystack.callback', []);
+        $callback .= '&trxref='.$booking->reference.'&reference='.$booking->reference;
 
         $this->get($callback)
             ->assertRedirect(route('bookings.confirmed'))
@@ -176,6 +178,52 @@ class PaystackCheckoutTest extends TestCase
         $this->assertSame('4242', $payment->gateway_ref);
         $this->assertIsArray($payment->gateway_payload);
         $this->assertSame('success', $payment->gateway_payload['status']);
+    }
+
+    public function test_the_callback_accepts_paystacks_appended_trxref_and_reference_params(): void
+    {
+        // Paystack, when redirecting the user back from the hosted
+        // checkout, appends its own `trxref` and (duplicate) `reference`
+        // query parameters onto the callback URL. Those were not part
+        // of the URL we signed, so hasValidSignature() would reject it
+        // as expired. The controller must ignore them.
+        Mail::fake();
+
+        $booking = $this->booking(amountCents: 340000);
+        $payment = $booking->payment()->create([
+            'method' => PaymentMethod::Paystack->value,
+            'amount_cents' => 340000,
+            'status' => PaymentStatus::Pending->value,
+            'reference' => $booking->reference,
+        ]);
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'id' => 4242,
+                    'status' => 'success',
+                    'reference' => $booking->reference,
+                    'amount' => 340000,
+                    'currency' => 'ZAR',
+                ],
+            ]),
+        ]);
+
+        // Build the exact URL our start controller signs (no reference baked in).
+        $signedCallback = URL::signedRoute('payments.paystack.callback', []);
+
+        // Now simulate Paystack's append on the redirect: &trxref=…&reference=…
+        $mutated = $signedCallback
+            .'&trxref='.$booking->reference
+            .'&reference='.$booking->reference;
+
+        $this->get($mutated)
+            ->assertRedirect(route('bookings.confirmed'))
+            ->assertSessionHas('paystack.status', 'paid');
+
+        $this->assertSame(BookingStatus::Confirmed, $booking->fresh()->status);
+        $this->assertSame(PaymentStatus::Paid, $payment->fresh()->status);
     }
 
     public function test_a_failed_verification_marks_the_payment_failed_and_does_not_confirm(): void
@@ -201,9 +249,8 @@ class PaystackCheckoutTest extends TestCase
             ]),
         ]);
 
-        $callback = URL::signedRoute('payments.paystack.callback', [
-            'reference' => $booking->reference,
-        ]);
+        $callback = URL::signedRoute('payments.paystack.callback', []);
+        $callback .= '&trxref='.$booking->reference.'&reference='.$booking->reference;
 
         $this->get($callback)->assertRedirect(route('bookings.confirmed'));
 

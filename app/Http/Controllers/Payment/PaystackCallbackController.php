@@ -34,7 +34,15 @@ class PaystackCallbackController extends Controller
 
     public function __invoke(Request $request): RedirectResponse
     {
-        if (! $request->hasValidSignature()) {
+        // Paystack appends its own `trxref` and `reference` query params
+        // onto the callback URL when it redirects the user back. Those
+        // were not part of the URL we signed, so a plain
+        // hasValidSignature() rejects the request as "expired" even
+        // though it came straight from the hosted checkout. Ignore both
+        // when verifying — the HMAC still proves the URL originated
+        // with us, and we re-verify the transaction server-side via
+        // Paystack's API immediately after.
+        if (! $request->hasValidSignatureWhileIgnoring(['trxref', 'reference'])) {
             abort(403, 'This callback link has expired.');
         }
 

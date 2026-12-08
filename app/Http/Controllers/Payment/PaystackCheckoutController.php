@@ -63,9 +63,12 @@ class PaystackCheckoutController extends Controller
                 ->with('paystack.status', 'already_paid');
         }
 
-        $callbackUrl = URL::signedRoute('payments.paystack.callback', [
-            'reference' => $payment->reference,
-        ], absolute: true);
+        // Don't bake the reference into the signed URL — Paystack appends
+        // its own `trxref` and `reference` query params onto the callback
+        // URL when it redirects back, which would invalidate any signature
+        // that included those params. We sign only the base route here
+        // and read the reference from the appended query at the callback.
+        $callbackUrl = URL::signedRoute('payments.paystack.callback', [], absolute: true);
 
         $quote = $this->platformFee->quote((int) $payment->amount_cents);
 
