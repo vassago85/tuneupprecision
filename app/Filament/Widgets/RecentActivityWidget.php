@@ -23,9 +23,11 @@ class RecentActivityWidget extends Widget
 
     protected static bool $isLazy = false;
 
-    protected static ?int $sort = 3;
+    // Pairs with UpcomingTrainingWidget (span 2) on the same row
+    // (span 1 + span 2 = full dashboard row on lg).
+    protected static ?int $sort = 4;
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 1];
 
     protected string $view = 'filament.widgets.recent-activity';
 

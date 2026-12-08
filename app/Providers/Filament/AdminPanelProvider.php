@@ -81,12 +81,12 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                NeedsActionWidget::class,
-                KpiStatsWidget::class,
-                PayoutsWidget::class,
-                UpcomingTrainingWidget::class,
-                RecentActivityWidget::class,
-                LowStockProductsWidget::class,
+                NeedsActionWidget::class,       // sort 0 · full
+                KpiStatsWidget::class,          // sort 1 · full · 4 KPI tiles
+                PayoutsWidget::class,           // sort 2 · full · 4 payout tiles
+                UpcomingTrainingWidget::class,  // sort 3 · 2/3
+                RecentActivityWidget::class,    // sort 4 · 1/3  (packs with UpcomingTraining)
+                LowStockProductsWidget::class,  // sort 5 · full (conditional)
             ])
             ->middleware([
                 EncryptCookies::class,

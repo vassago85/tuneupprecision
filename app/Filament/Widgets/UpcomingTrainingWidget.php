@@ -14,7 +14,9 @@ use Filament\Widgets\TableWidget as BaseWidget;
 
 class UpcomingTrainingWidget extends BaseWidget
 {
-    protected static ?int $sort = 2;
+    // Sits on the row below Payouts, paired with the 1-column
+    // RecentActivityWidget (span 2 + span 1 = full dashboard row).
+    protected static ?int $sort = 3;
 
     protected int|string|array $columnSpan = ['default' => 'full', 'lg' => 2];
 

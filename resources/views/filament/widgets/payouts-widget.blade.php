@@ -5,58 +5,133 @@
 <x-filament-widgets::widget>
     <x-filament::section>
         <x-slot name="heading">Paystack payouts · {{ $month }}</x-slot>
-        <x-slot name="description">Current-month card payments split to the subaccount.</x-slot>
+        <x-slot name="description">
+            @if ($count === 0)
+                Card payments collected this month, split to Tune Up Precision's Paystack subaccount. Nothing settled yet.
+            @else
+                {{ $count }} paid transaction{{ $count === 1 ? '' : 's' }} this month, split to Tune Up Precision's Paystack subaccount.
+            @endif
+        </x-slot>
 
         <x-slot name="headerEnd">
             <a href="{{ $url }}"
                class="fi-link fi-link-color-primary"
-               style="font-size:.78rem;font-weight:600">
-                Open ledger →
+               style="display:inline-flex;align-items:center;gap:.25rem;font-size:.78rem;font-weight:600;letter-spacing:.01em">
+                Open ledger
+                <span aria-hidden="true">→</span>
             </a>
         </x-slot>
 
         <style>
-            .tu-pw-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
-            .tu-pw-grid > div{padding:.6rem .8rem;border-radius:8px;background:var(--tu-surface-2,#F6F6F3)}
-            .tu-pw-label{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--tu-text-2,#667085);margin:0 0 .15rem}
-            .tu-pw-value{font-size:1.05rem;font-weight:700;color:var(--tu-text,#0B2239);line-height:1.1;font-variant-numeric:tabular-nums}
-            .tu-pw-gross{border-left:3px solid #0B2239}
-            .tu-pw-fees{border-left:3px solid #DC2626}
-            .tu-pw-net{border-left:3px solid #16A34A}
-            .tu-pw-pending{border-left:3px solid #D97706}
-            .tu-pw-tally{margin:.75rem 0 0;font-size:.75rem;color:var(--tu-text-2,#667085)}
-            @media (max-width: 640px){ .tu-pw-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+            .tu-pw-grid{
+                display:grid;
+                grid-template-columns:repeat(4,minmax(0,1fr));
+                gap:1rem;
+            }
+            .tu-pw-tile{
+                position:relative;
+                padding:1rem 1.1rem;
+                border:1px solid var(--tu-border, #E5E7EB);
+                border-radius:12px;
+                background:var(--tu-surface, #FFFFFF);
+                box-shadow:0 1px 2px rgba(11, 34, 57, .04);
+                transition:box-shadow .15s ease, transform .15s ease;
+            }
+            .tu-pw-tile:hover{
+                box-shadow:0 2px 6px rgba(11, 34, 57, .07);
+            }
+            .tu-pw-tile::before{
+                content:'';
+                position:absolute;
+                inset:0 auto 0 0;
+                width:3px;
+                border-radius:12px 0 0 12px;
+            }
+            .tu-pw-tile.is-gross::before{ background:#0B2239; }
+            .tu-pw-tile.is-fees::before{ background:#DC2626; }
+            .tu-pw-tile.is-net::before{ background:#16A34A; }
+            .tu-pw-tile.is-pending::before{ background:#D97706; }
+
+            .tu-pw-label{
+                display:flex;
+                align-items:center;
+                gap:.35rem;
+                margin:0 0 .35rem;
+                font-size:.68rem;
+                letter-spacing:.08em;
+                text-transform:uppercase;
+                font-weight:600;
+                color:var(--tu-text-2, #667085);
+            }
+            .tu-pw-value{
+                margin:0;
+                font-size:1.4rem;
+                font-weight:700;
+                color:var(--tu-text, #0B2239);
+                line-height:1.15;
+                font-variant-numeric:tabular-nums;
+            }
+            .tu-pw-sub{
+                margin:.3rem 0 0;
+                font-size:.72rem;
+                color:var(--tu-text-2, #667085);
+            }
+            .tu-pw-dot{
+                display:inline-block;
+                width:.4rem;
+                height:.4rem;
+                border-radius:50%;
+            }
+            .tu-pw-dot.is-gross{ background:#0B2239; }
+            .tu-pw-dot.is-fees{ background:#DC2626; }
+            .tu-pw-dot.is-net{ background:#16A34A; }
+            .tu-pw-dot.is-pending{ background:#D97706; }
+
+            @media (max-width: 960px){
+                .tu-pw-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+            }
+            @media (max-width: 480px){
+                .tu-pw-grid{ grid-template-columns:1fr; }
+            }
+
+            /* Dark mode */
+            .dark .tu-pw-tile{
+                background:var(--tu-surface-dark, #1F2937);
+                border-color:rgba(255,255,255,.08);
+                box-shadow:none;
+            }
+            .dark .tu-pw-value{ color:#F9FAFB; }
+            .dark .tu-pw-label,
+            .dark .tu-pw-sub{ color:#9CA3AF; }
         </style>
 
-        @if ($count === 0)
-            <div style="padding:1.25rem;text-align:center;color:var(--tu-text-2,#667085);background:var(--tu-surface-2,#F6F6F3);border-radius:8px">
-                No card payments this month yet.
+        <div class="tu-pw-grid">
+            <div class="tu-pw-tile is-gross">
+                <p class="tu-pw-label"><span class="tu-pw-dot is-gross"></span> Gross collected</p>
+                <p class="tu-pw-value">{{ $gross }}</p>
+                <p class="tu-pw-sub">Before Paystack fees</p>
             </div>
-        @else
-            <div class="tu-pw-grid">
-                <div class="tu-pw-gross">
-                    <p class="tu-pw-label">Gross</p>
-                    <p class="tu-pw-value">{{ $gross }}</p>
-                </div>
-                <div class="tu-pw-fees">
-                    <p class="tu-pw-label">Paystack fees</p>
-                    <p class="tu-pw-value">{{ $fees }}</p>
-                </div>
-                <div class="tu-pw-net">
-                    <p class="tu-pw-label">Net to subaccount</p>
-                    <p class="tu-pw-value">{{ $net }}</p>
-                </div>
-                <div class="tu-pw-pending">
-                    <p class="tu-pw-label">Awaiting bank</p>
-                    <p class="tu-pw-value">{{ $pending }}</p>
-                </div>
+            <div class="tu-pw-tile is-fees">
+                <p class="tu-pw-label"><span class="tu-pw-dot is-fees"></span> Paystack fees</p>
+                <p class="tu-pw-value">{{ $fees }}</p>
+                <p class="tu-pw-sub">Processor + card network</p>
             </div>
-            <p class="tu-pw-tally">
-                {{ $count }} paid transaction{{ $count === 1 ? '' : 's' }} this month.
-                @if ($pending_cents > 0)
-                    · <a href="{{ $url }}" class="fi-link">Reconcile with Paystack settlements</a>
-                @endif
-            </p>
-        @endif
+            <div class="tu-pw-tile is-net">
+                <p class="tu-pw-label"><span class="tu-pw-dot is-net"></span> Net to subaccount</p>
+                <p class="tu-pw-value">{{ $net }}</p>
+                <p class="tu-pw-sub">Owed to Tune Up Precision</p>
+            </div>
+            <div class="tu-pw-tile is-pending">
+                <p class="tu-pw-label"><span class="tu-pw-dot is-pending"></span> Awaiting bank</p>
+                <p class="tu-pw-value">{{ $pending }}</p>
+                <p class="tu-pw-sub">
+                    @if ($pending_cents > 0)
+                        <a href="{{ $url }}" class="fi-link" style="font-weight:600">Reconcile →</a>
+                    @else
+                        All settled to date
+                    @endif
+                </p>
+            </div>
+        </div>
     </x-filament::section>
 </x-filament-widgets::widget>

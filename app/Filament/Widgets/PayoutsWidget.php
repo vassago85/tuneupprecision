@@ -21,9 +21,11 @@ class PayoutsWidget extends Widget
 {
     protected static bool $isLazy = false;
 
+    // Sits directly below the KPI stats row so the two numeric strips read
+    // as a single financial overview.
     protected static ?int $sort = 2;
 
-    protected int|string|array $columnSpan = 1;
+    protected int|string|array $columnSpan = 'full';
 
     protected string $view = 'filament.widgets.payouts-widget';
 
