@@ -86,6 +86,15 @@ class Booking extends Model
                 $event->update(['status' => TrainingEventStatus::Published]);
             }
         });
+
+        // Cascade the attached Payment row. The polymorphic relation
+        // has no FK in the schema, so without this a deleted booking
+        // leaves a tombstoned Payment behind that the reconciler keeps
+        // trying to verify with Paystack. Covers abandoned-booking
+        // cleanups from Filament bulk-delete or the admin UI.
+        static::deleting(function (Booking $booking): void {
+            $booking->payment()->delete();
+        });
     }
 
     /**

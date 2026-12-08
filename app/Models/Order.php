@@ -52,6 +52,19 @@ class Order extends Model
     }
 
     /**
+     * Cascade the attached Payment row when the order is deleted. The
+     * polymorphic link has no FK, so without this a deleted order leaves
+     * a tombstoned Payment behind that the Paystack reconciler keeps
+     * trying to re-verify.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Order $order): void {
+            $order->payment()->delete();
+        });
+    }
+
+    /**
      * @return HasMany<OrderItem, $this>
      */
     public function orderItems(): HasMany

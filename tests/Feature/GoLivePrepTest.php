@@ -261,6 +261,85 @@ class GoLivePrepTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
+    /* Cascade cleanup when a booking / order is deleted                   */
+    /* ------------------------------------------------------------------ */
+
+    public function test_deleting_a_pending_booking_releases_seats_and_removes_its_payment(): void
+    {
+        $event = $this->event(['capacity' => 10, 'seats_taken' => 1, 'price_cents' => 185000]);
+
+        $booking = Booking::query()->create([
+            'training_event_id' => $event->id,
+            'first_name' => 'Abandoned',
+            'last_name' => 'Customer',
+            'customer_name' => 'Abandoned Customer',
+            'email' => 'abandoned@example.com',
+            'phone' => '0820000000',
+            'seats' => 2,
+            'amount_cents' => 370000,
+            'status' => BookingStatus::Pending,
+            'hold_expires_at' => now()->addHours(72),
+            'reference' => 'TU-B-999001',
+        ]);
+
+        // A Paystack payment the customer started but never finished —
+        // this is the exact shape the reconciler keeps re-probing.
+        Payment::query()->create([
+            'payable_type' => Booking::class,
+            'payable_id' => $booking->id,
+            'reference' => $booking->reference,
+            'amount_cents' => $booking->amount_cents,
+            'method' => PaymentMethod::Paystack,
+            'status' => PaymentStatus::Pending,
+        ]);
+
+        $event->increment('seats_taken', 2);
+        $event->refresh();
+        $this->assertSame(3, (int) $event->seats_taken);
+        $this->assertSame(1, Payment::query()->count());
+
+        $booking->delete();
+
+        $event->refresh();
+        $this->assertSame(1, (int) $event->seats_taken, 'Seats should be released on booking delete.');
+        $this->assertSame(0, Payment::query()->count(), 'Payment row should cascade with the booking.');
+    }
+
+    public function test_deleting_an_order_removes_its_payment(): void
+    {
+        $order = Order::query()->create([
+            'reference' => 'TU-S-999001',
+            'first_name' => 'Abandoned',
+            'last_name' => 'Shopper',
+            'customer_name' => 'Abandoned Shopper',
+            'email' => 'cartabandoned@example.com',
+            'phone' => '0820000000',
+            'address_line_1' => '1 Range Rd',
+            'city' => 'Hartbeespoort',
+            'province' => 'North West',
+            'postal_code' => '0216',
+            'subtotal_cents' => 32000,
+            'shipping_cents' => 0,
+            'status' => OrderStatus::Pending,
+        ]);
+
+        Payment::query()->create([
+            'payable_type' => Order::class,
+            'payable_id' => $order->id,
+            'reference' => $order->reference,
+            'amount_cents' => $order->subtotal_cents,
+            'method' => PaymentMethod::Paystack,
+            'status' => PaymentStatus::Pending,
+        ]);
+
+        $this->assertSame(1, Payment::query()->count());
+
+        $order->delete();
+
+        $this->assertSame(0, Payment::query()->count(), 'Payment row should cascade with the order.');
+    }
+
+    /* ------------------------------------------------------------------ */
     /* Opt-in account creation                                             */
     /* ------------------------------------------------------------------ */
 
