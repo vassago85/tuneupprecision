@@ -52,6 +52,43 @@ class Booking extends Model
     }
 
     /**
+     * Whenever a booking is deleted outright (bulk delete in admin,
+     * cleanup command, etc.) release the seats it was holding. A
+     * Cancelled booking has already given its seats back via the
+     * ReleaseHolds command / CancelBookingAction, so skip it to avoid
+     * double-decrement. A Completed/Confirmed booking on a long-past
+     * event is harmless to decrement from because seats_taken is
+     * clamped at zero on the dashboard anyway.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(function (Booking $booking): void {
+            if ($booking->status === BookingStatus::Cancelled) {
+                return;
+            }
+
+            $event = $booking->trainingEvent()->first();
+
+            if ($event === null) {
+                return;
+            }
+
+            $seats = (int) $booking->seats;
+            if ($seats < 1) {
+                return;
+            }
+
+            $event->decrement('seats_taken', $seats);
+
+            // A previously-full event may have space again.
+            $event->refresh();
+            if ($event->status === TrainingEventStatus::Full && ! $event->isFull()) {
+                $event->update(['status' => TrainingEventStatus::Published]);
+            }
+        });
+    }
+
+    /**
      * @return BelongsTo<TrainingEvent, $this>
      */
     public function trainingEvent(): BelongsTo

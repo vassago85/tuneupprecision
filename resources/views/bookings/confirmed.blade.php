@@ -38,6 +38,10 @@
             <div class="due"><dt>To pay</dt><dd>{{ $booking->amount }}</dd></div>
           </dl>
 
+          @if (session('booking.duplicate'))
+            <p class="confirm-note" role="status">You already have a seat held on this date under {{ $booking->email }}. We've brought you back to it so you can finish paying rather than taking a second seat.</p>
+          @endif
+
           @if (($paystackStatus ?? null) === 'initialize_failed')
             <p class="confirm-note" role="alert">We couldn't reach the card gateway. Please try again in a moment, or pay by EFT below.</p>
           @elseif (($paystackStatus ?? null) === 'failed')

@@ -19,6 +19,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Quote;
 use App\Models\Testimonial;
+use App\Services\Paystack\ReconcilePaystackPayments;
 use App\Support\Money;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,12 @@ class NeedsActionWidget extends Widget
         $pendingBookings = Booking::query()->where('status', BookingStatus::Pending);
         $bookingCount = (clone $pendingBookings)->count();
 
+        // Paystack payments that have been initialised (gateway_ref set)
+        // but we never got the "paid" callback/webhook for. The scheduled
+        // reconciler will self-heal them within 5 minutes, but surface
+        // them here so a stuck one is instantly visible.
+        $stuckPaystack = app(ReconcilePaystackPayments::class)->eligibleQuery()->count();
+
         $pendingOrders = Order::query()->where('status', OrderStatus::Pending);
         $orderCount = (clone $pendingOrders)->count();
 
@@ -84,6 +91,12 @@ class NeedsActionWidget extends Widget
                 'label' => Str::plural('Email', $failedEmails).' failed to send',
                 'detail' => 'Last 7 days',
                 'url' => EmailLogResource::getUrl('index').'?'.http_build_query(['filters' => ['status' => ['value' => EmailLog::FAILED]]]),
+            ],
+            [
+                'count' => $stuckPaystack,
+                'label' => Str::plural('Paystack payment', $stuckPaystack).' pending verification',
+                'detail' => 'Browser callback missed — auto-reconciles every 5 min',
+                'url' => BookingResource::getUrl('index'),
             ],
             [
                 'count' => $bookingCount,

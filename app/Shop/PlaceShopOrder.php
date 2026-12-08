@@ -9,7 +9,6 @@ use App\Enums\PaymentStatus;
 use App\Mail\OrderPlaced;
 use App\Models\Order;
 use App\Models\Product;
-use App\Support\OwnerInbox;
 use App\Support\ShopShipping;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -99,10 +98,22 @@ final class PlaceShopOrder
             return $order->load('orderItems', 'payment');
         });
 
-        Mail::to($order->email)->queue(new OrderPlaced($order, forCustomer: true));
-
-        Mail::to(OwnerInbox::email())->queue(new OrderPlaced($order, forCustomer: false));
+        // Pre-payment emails are only sent by the controller when the
+        // customer picks EFT — see ShopController::place. Card customers
+        // get OrderConfirmed from MarkPaid after Paystack reports the
+        // charge as successful; Dirk gets OrderPaidOwnerAlert then too.
 
         return $order;
+    }
+
+    /**
+     * Pre-payment "order placed, pay by EFT to complete" emails. Called
+     * only from the EFT branch of ShopController@place.
+     */
+    public function emailEftInstructions(Order $order): void
+    {
+        $order->loadMissing('orderItems', 'payment');
+
+        Mail::to($order->email)->queue(new OrderPlaced($order, forCustomer: true));
     }
 }

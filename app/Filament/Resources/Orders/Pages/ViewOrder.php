@@ -7,6 +7,7 @@ use App\Filament\Support\CancelOrderAction;
 use App\Filament\Support\DownloadInvoiceAction;
 use App\Filament\Support\FulfillOrderAction;
 use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\VerifyWithPaystackAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -22,6 +23,7 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            VerifyWithPaystackAction::make(),
             MarkAsPaidAction::make(),
             FulfillOrderAction::make(),
             DownloadInvoiceAction::make(),

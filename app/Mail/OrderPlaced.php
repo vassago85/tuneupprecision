@@ -30,8 +30,8 @@ class OrderPlaced extends Mailable implements ShouldQueue
 
         return new Envelope(
             subject: $this->forCustomer
-                ? "Order received · {$reference}"
-                : "New shop order · {$reference}",
+                ? "Please pay by EFT to complete your order · {$reference}"
+                : "New shop order (unpaid) · {$reference}",
             replyTo: $this->forCustomer
                 ? []
                 : [new Address($this->order->email, $this->order->customer_name)],

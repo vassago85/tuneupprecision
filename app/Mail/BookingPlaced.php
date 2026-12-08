@@ -30,8 +30,8 @@ class BookingPlaced extends Mailable implements ShouldQueue
 
         return new Envelope(
             subject: $this->forCustomer
-                ? "Seat held · {$reference}"
-                : "New course booking · {$reference}",
+                ? "Please pay by EFT to secure your seat · {$reference}"
+                : "New course booking (unpaid) · {$reference}",
             replyTo: $this->forCustomer
                 ? []
                 : [new Address($this->booking->email, $this->booking->customer_name)],

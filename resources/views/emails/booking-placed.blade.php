@@ -5,11 +5,11 @@
     $heldUntil = $booking->hold_expires_at?->timezone('Africa/Johannesburg')->format('D d M Y, H:i');
 @endphp
 @if ($forCustomer)
-# Your seat is held
+# Please pay to secure your seat
 
 Hi {{ $booking->customer_name }},
 
-**{{ $course }}** on **{{ $when }}** is held for you — {{ $booking->seats }} {{ $booking->seats === 1 ? 'seat' : 'seats' }}.
+Thanks for booking **{{ $course }}** on **{{ $when }}** — {{ $booking->seats }} {{ $booking->seats === 1 ? 'seat' : 'seats' }}. **Your seat is only confirmed once payment lands.** We'll send a confirmation email the moment it does.
 
 **Reference:** {{ $booking->reference }}
 

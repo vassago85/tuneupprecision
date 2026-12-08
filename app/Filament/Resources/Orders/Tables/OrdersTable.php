@@ -10,6 +10,7 @@ use App\Filament\Support\CancelOrderAction;
 use App\Filament\Support\DownloadInvoiceAction;
 use App\Filament\Support\FulfillOrderAction;
 use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\VerifyWithPaystackAction;
 use App\Models\Order;
 use App\Support\Money;
 use Filament\Actions\BulkActionGroup;
@@ -64,6 +65,7 @@ class OrdersTable
             ])
             ->recordActions([
                 ViewAction::make()->label('Open'),
+                VerifyWithPaystackAction::make(),
                 MarkAsPaidAction::make(),
                 FulfillOrderAction::make(),
                 DownloadInvoiceAction::make(),

@@ -13,7 +13,6 @@ use App\Models\CourseTemplate;
 use App\Models\TrainingEvent;
 use App\Models\TrainingType;
 use App\Support\Eft;
-use App\Support\OwnerInbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -133,17 +132,24 @@ class CourseBookingTest extends TestCase
             ->assertSee($eft['account_number'])
             ->assertSee('To pay');
 
+        // The pre-payment "please pay" email goes to the customer only.
+        // Dirk doesn't want "new unpaid booking" noise — his owner alert
+        // fires from MarkPaid once Paystack confirms the charge or he
+        // reconciles an EFT, see BookingPaidOwnerAlert.
         Mail::assertQueued(BookingPlaced::class, function (BookingPlaced $mail): bool {
             return $mail->forCustomer && $mail->hasTo('sam@example.com');
         });
-        Mail::assertQueued(BookingPlaced::class, function (BookingPlaced $mail): bool {
-            return ! $mail->forCustomer && $mail->hasTo(OwnerInbox::email());
+        Mail::assertNotQueued(BookingPlaced::class, function (BookingPlaced $mail): bool {
+            return ! $mail->forCustomer;
         });
 
         $customerHtml = (new BookingPlaced($booking, true))->render();
         $this->assertStringContainsString($booking->reference, $customerHtml);
-        $this->assertStringContainsString('Your seat is held', $customerHtml);
+        $this->assertStringContainsString('Please pay to secure your seat', $customerHtml);
 
+        // The owner-copy template is still around for the manual
+        // "re-send" path and for MarkPaid callsites; render it to make
+        // sure it doesn't blow up when invoked with forCustomer: false.
         $ownerHtml = (new BookingPlaced($booking, false))->render();
         $this->assertStringContainsString('New course booking', $ownerHtml);
         $this->assertStringContainsString('0820000000', $ownerHtml);

@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Bookings\Tables;
 
 use App\Enums\BookingStatus;
 use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\VerifyWithPaystackAction;
 use App\Models\Booking;
 use App\Support\Money;
 use Filament\Actions\BulkActionGroup;
@@ -58,6 +59,7 @@ class BookingsTable
                     ->options(BookingStatus::class),
             ])
             ->recordActions([
+                VerifyWithPaystackAction::make(),
                 MarkAsPaidAction::make(),
                 EditAction::make(),
             ])

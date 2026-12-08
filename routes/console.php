@@ -17,3 +17,13 @@ Schedule::command('model:prune', ['--model' => [EmailLog::class]])
 Schedule::command('payouts:sync')
     ->dailyAt('06:00')
     ->withoutOverlapping();
+
+// Self-heal for Paystack payments where the browser callback was
+// dropped (customer closed the tab, flaky mobile, etc.) and we have no
+// webhook URL configured either — TUP is a subaccount under a Paystack
+// account whose single webhook URL lives elsewhere, so this reconciler
+// is the primary safety net. MarkPaid is idempotent so running every
+// 5 minutes against the same payments is harmless.
+Schedule::command('paystack:reconcile-pending')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

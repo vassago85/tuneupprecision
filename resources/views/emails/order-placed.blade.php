@@ -1,10 +1,10 @@
 <x-mail::message>
 @if ($forCustomer)
-# Order received
+# Please pay by EFT to complete your order
 
 Hi {{ $order->customer_name }},
 
-Thanks for the order. Pay by EFT and use **{{ $order->reference }}** as the payment reference. We dispatch once the payment reflects.
+Thanks for placing the order. **Your order is only confirmed and dispatched once payment lands.** Pay by EFT and use **{{ $order->reference }}** as the payment reference. We'll send a confirmation and tax invoice the moment it reflects.
 
 **Deliver to:** {{ $order->deliveryAddress() }}
 

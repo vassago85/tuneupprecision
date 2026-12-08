@@ -218,6 +218,14 @@ class ShopController extends Controller
             && $order->totalCents() > 0
             && PaystackSettings::enabled();
 
+        // Only the EFT path gets a pre-payment "please pay by EFT"
+        // email. Card customers get OrderConfirmed from MarkPaid after
+        // Paystack confirms the charge, and Dirk gets OrderPaidOwnerAlert
+        // the same way.
+        if (! $wantsCard) {
+            $place->emailEftInstructions($order);
+        }
+
         if ($wantsCard) {
             try {
                 $authUrl = $starter->for($order);

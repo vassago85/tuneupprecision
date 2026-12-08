@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Bookings\Pages;
 
 use App\Filament\Resources\Bookings\BookingResource;
+use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\VerifyWithPaystackAction;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -13,6 +15,8 @@ class EditBooking extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            VerifyWithPaystackAction::make(),
+            MarkAsPaidAction::make(),
             DeleteAction::make(),
         ];
     }

@@ -139,6 +139,128 @@ class GoLivePrepTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
+    /* De-duplicate: same (event, email) must not create a second booking */
+    /* ------------------------------------------------------------------ */
+
+    public function test_submitting_twice_for_the_same_event_and_email_re_uses_the_existing_booking(): void
+    {
+        Mail::fake();
+        $event = $this->event(['price_cents' => 185000]);
+
+        $payload = [
+            'first_name' => 'Repeat',
+            'last_name' => 'Customer',
+            'email' => 'repeat@example.com',
+            'phone' => '0820000000',
+            'seats' => 1,
+            'terms' => '1',
+            'ts' => now()->timestamp - 10,
+            'pay_method' => 'eft',
+        ];
+
+        $this->post(route('bookings.store', $event), $payload)
+            ->assertRedirect(route('bookings.confirmed'));
+
+        $this->assertSame(1, Booking::query()->count());
+        $first = Booking::query()->first();
+
+        // Submit again with the same email.
+        $this->post(route('bookings.store', $event), $payload + ['ts' => now()->timestamp - 10])
+            ->assertRedirect(route('bookings.confirmed'))
+            ->assertSessionHas('booking.confirmation', $first->id)
+            ->assertSessionHas('booking.duplicate', true);
+
+        $this->assertSame(1, Booking::query()->count(), 'A second booking must not be created.');
+    }
+
+    public function test_dedupe_is_case_insensitive_on_email(): void
+    {
+        Mail::fake();
+        $event = $this->event(['price_cents' => 185000]);
+
+        $base = [
+            'first_name' => 'Repeat',
+            'last_name' => 'Customer',
+            'phone' => '0820000000',
+            'seats' => 1,
+            'terms' => '1',
+            'ts' => now()->timestamp - 10,
+            'pay_method' => 'eft',
+        ];
+
+        $this->post(route('bookings.store', $event), $base + ['email' => 'mixed@example.com'])
+            ->assertRedirect(route('bookings.confirmed'));
+
+        $this->post(route('bookings.store', $event), $base + ['email' => 'MIXED@Example.COM', 'ts' => now()->timestamp - 10])
+            ->assertRedirect(route('bookings.confirmed'))
+            ->assertSessionHas('booking.duplicate', true);
+
+        $this->assertSame(1, Booking::query()->count());
+    }
+
+    public function test_dedupe_only_applies_within_the_same_event(): void
+    {
+        Mail::fake();
+        $firstEvent = $this->event(['price_cents' => 185000]);
+        $secondEvent = $this->event(['price_cents' => 185000]);
+
+        $base = [
+            'first_name' => 'Repeat',
+            'last_name' => 'Customer',
+            'email' => 'repeat@example.com',
+            'phone' => '0820000000',
+            'seats' => 1,
+            'terms' => '1',
+            'pay_method' => 'eft',
+        ];
+
+        $this->post(route('bookings.store', $firstEvent), $base + ['ts' => now()->timestamp - 10])
+            ->assertRedirect(route('bookings.confirmed'));
+
+        // Different event, same email — must be allowed.
+        $this->post(route('bookings.store', $secondEvent), $base + ['ts' => now()->timestamp - 10])
+            ->assertRedirect(route('bookings.confirmed'))
+            ->assertSessionMissing('booking.duplicate');
+
+        $this->assertSame(2, Booking::query()->count());
+    }
+
+    public function test_dedupe_ignores_cancelled_bookings(): void
+    {
+        Mail::fake();
+        $event = $this->event(['price_cents' => 185000]);
+
+        // Seed a cancelled booking for the same (event, email).
+        Booking::query()->create([
+            'training_event_id' => $event->id,
+            'first_name' => 'Was',
+            'last_name' => 'Cancelled',
+            'customer_name' => 'Was Cancelled',
+            'email' => 'repeat@example.com',
+            'phone' => '0820000000',
+            'seats' => 1,
+            'amount_cents' => 185000,
+            'status' => BookingStatus::Cancelled,
+            'hold_expires_at' => null,
+        ]);
+
+        $this->post(route('bookings.store', $event), [
+            'first_name' => 'Repeat',
+            'last_name' => 'Customer',
+            'email' => 'repeat@example.com',
+            'phone' => '0820000000',
+            'seats' => 1,
+            'terms' => '1',
+            'ts' => now()->timestamp - 10,
+            'pay_method' => 'eft',
+        ])
+            ->assertRedirect(route('bookings.confirmed'))
+            ->assertSessionMissing('booking.duplicate');
+
+        $this->assertSame(2, Booking::query()->count(), 'A new booking must be created when the existing one was cancelled.');
+    }
+
+    /* ------------------------------------------------------------------ */
     /* Opt-in account creation                                             */
     /* ------------------------------------------------------------------ */
 

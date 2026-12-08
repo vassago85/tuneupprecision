@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\PlaceBooking;
+use App\Enums\BookingStatus;
 use App\Http\Controllers\Payment\PaystackCheckoutController;
 use App\Mail\BookingPlaced;
 use App\Models\Booking;
@@ -82,6 +83,17 @@ class BookingController extends Controller
         $lastName = trim((string) $data['last_name']);
         $customerName = trim($firstName.' '.$lastName);
         $email = mb_strtolower(trim($data['email']));
+        $payMethod = (string) ($data['pay_method'] ?? 'card');
+
+        // De-duplicate: if this email already has an active booking on
+        // this event, don't create a second row. Re-route the customer
+        // to re-pay (or view) the existing one. Covers double-clicks,
+        // dropped Paystack redirects, and "fill the form again" retries.
+        $existing = $this->findActiveDuplicate($event, $email);
+
+        if ($existing !== null) {
+            return $this->resumeExisting($existing, $payMethod, $starter);
+        }
 
         try {
             $booking = $place->place($event, [
@@ -106,13 +118,18 @@ class BookingController extends Controller
             $accounts->createIfNew($email, $customerName);
         }
 
-        Mail::to($booking->email)->queue(new BookingPlaced($booking, true));
-        Mail::to(OwnerInbox::email())->queue(new BookingPlaced($booking, false));
-
-        $payMethod = (string) ($data['pay_method'] ?? 'card');
         $wantsCard = $payMethod === 'card'
             && (int) $booking->amount_cents > 0
             && PaystackSettings::enabled();
+
+        // Only the EFT path gets a pre-payment email — the customer
+        // needs the bank details to actually pay. Card customers get
+        // the confirmation email from MarkPaid, after Paystack reports
+        // the charge as successful. Dirk gets his owner notification
+        // the same way, via BookingPaidOwnerAlert from MarkPaid.
+        if (! $wantsCard) {
+            Mail::to($booking->email)->queue(new BookingPlaced($booking, true));
+        }
 
         if ($wantsCard) {
             try {
@@ -169,5 +186,76 @@ class BookingController extends Controller
             'paystackStartUrl' => $paystackStartUrl,
             'paystackStatus' => session('paystack.status'),
         ]);
+    }
+
+    /**
+     * An existing, still-in-play booking for the same (event, email).
+     * "In play" means not cancelled, not past its hold window if still
+     * pending. Already-paid bookings are returned too so the customer
+     * sees "you already have a seat" instead of double-paying.
+     */
+    private function findActiveDuplicate(TrainingEvent $event, string $email): ?Booking
+    {
+        return Booking::query()
+            ->where('training_event_id', $event->id)
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where(function ($query) {
+                // Already-paid bookings (Confirmed) always count — the
+                // customer already has a seat, don't let them double-pay.
+                $query->where('status', BookingStatus::Confirmed)
+                    ->orWhere(function ($pending) {
+                        // Pending bookings only count while the hold is
+                        // still alive — once the hold expires the seat
+                        // is released and a fresh booking is correct.
+                        $pending->where('status', BookingStatus::Pending)
+                            ->where(function ($hold) {
+                                $hold->whereNull('hold_expires_at')
+                                    ->orWhere('hold_expires_at', '>', now());
+                            });
+                    });
+            })
+            ->latest()
+            ->first();
+    }
+
+    /**
+     * Re-route the customer to the existing booking rather than create
+     * a second one. If the existing booking is already Paid/Confirmed,
+     * just show them the confirmation page. If it's still Pending and
+     * they chose card, reinitialise Paystack for the SAME reference.
+     */
+    private function resumeExisting(Booking $booking, string $payMethod, StartPaystackCheckout $starter): RedirectResponse
+    {
+        $booking->loadMissing('trainingEvent.courseTemplate');
+
+        $alreadyPaid = $booking->status === BookingStatus::Confirmed;
+
+        $wantsCard = $payMethod === 'card'
+            && (int) $booking->amount_cents > 0
+            && PaystackSettings::enabled()
+            && ! $alreadyPaid;
+
+        if ($wantsCard) {
+            try {
+                return redirect()->away($starter->for($booking));
+            } catch (Throwable $exception) {
+                Log::error('booking.paystack.initialize_failed.duplicate_resume', [
+                    'booking_id' => $booking->id,
+                    'reference' => $booking->reference,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                return redirect()
+                    ->route('bookings.confirmed')
+                    ->with('booking.confirmation', $booking->id)
+                    ->with('paystack.status', 'initialize_failed')
+                    ->with('booking.duplicate', true);
+            }
+        }
+
+        return redirect()
+            ->route('bookings.confirmed')
+            ->with('booking.confirmation', $booking->id)
+            ->with('booking.duplicate', true);
     }
 }

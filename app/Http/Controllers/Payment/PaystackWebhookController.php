@@ -39,6 +39,16 @@ class PaystackWebhookController extends Controller
         $signature = (string) $request->header('x-paystack-signature', '');
         $secret = PaystackClient::webhookSigningSecret();
 
+        // Log every inbound hit so "did Paystack even reach us?" is a
+        // one-grep answer next time. We deliberately don't log the body
+        // (PII + card PAN last 4) at info level.
+        Log::info('paystack.webhook.received', [
+            'ip' => $request->ip(),
+            'has_signature' => $signature !== '',
+            'has_secret' => $secret !== '',
+            'body_bytes' => strlen($rawBody),
+        ]);
+
         if ($secret === '' || $signature === '' || ! PaystackClient::verifyWebhookSignature($rawBody, $signature, $secret)) {
             Log::warning('paystack.webhook.invalid_signature', [
                 'has_signature' => $signature !== '',
