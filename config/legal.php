@@ -30,7 +30,7 @@ return [
     'vat_rate' => 0.15,
 
     'updated' => [
-        'terms' => '2026-09-14',
+        'terms' => '2026-12-08',
         'privacy' => '2026-09-29',
         'shipping' => '2026-09-14',
         'refunds' => '2026-09-14',

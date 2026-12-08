@@ -19,6 +19,8 @@ final class PlaceShopOrder
 {
     /**
      * @param  array{
+     *     first_name?: ?string,
+     *     last_name?: ?string,
      *     customer_name: string,
      *     email: string,
      *     phone: string,
@@ -59,6 +61,8 @@ final class PlaceShopOrder
             $shipping = $goods > 0 ? ShopShipping::cents() : 0;
 
             $order = Order::query()->create([
+                'first_name' => $customer['first_name'] ?? null,
+                'last_name' => $customer['last_name'] ?? null,
                 'customer_name' => $customer['customer_name'],
                 'email' => $customer['email'],
                 'phone' => $customer['phone'],

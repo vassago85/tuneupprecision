@@ -10,3 +10,10 @@ Schedule::command('bookings:release-holds')
 
 Schedule::command('model:prune', ['--model' => [EmailLog::class]])
     ->daily();
+
+// Pull Paystack settlement batches (and link to Payment rows) daily at
+// 06:00 — a couple hours after Paystack's T+1 settlement run so the
+// previous day's payout to Dirk is already settled when we fetch it.
+Schedule::command('payouts:sync')
+    ->dailyAt('06:00')
+    ->withoutOverlapping();

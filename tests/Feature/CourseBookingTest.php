@@ -187,7 +187,7 @@ class CourseBookingTest extends TestCase
         $event = $this->event(['capacity' => 2, 'seats_taken' => 0]);
 
         $this->post(route('bookings.store', $event), ['ts' => now()->timestamp - 10])
-            ->assertSessionHasErrors(['customer_name', 'email', 'phone', 'seats', 'terms']);
+            ->assertSessionHasErrors(['first_name', 'last_name', 'email', 'phone', 'seats', 'terms']);
         $this->assertSame(0, Booking::query()->count());
 
         $this->from(route('bookings.create', $event))
@@ -316,7 +316,8 @@ class CourseBookingTest extends TestCase
     private function payload(array $overrides = []): array
     {
         return array_merge([
-            'customer_name' => 'Sam Shooter',
+            'first_name' => 'Sam',
+            'last_name' => 'Shooter',
             'email' => 'sam@example.com',
             'phone' => '0820000000',
             'rifle' => '6.5 Creedmoor',

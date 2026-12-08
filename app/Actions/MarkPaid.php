@@ -9,12 +9,15 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\TrainingEventStatus;
+use App\Mail\BookingPaidOwnerAlert;
 use App\Mail\OrderConfirmed;
+use App\Mail\OrderPaidOwnerAlert;
 use App\Mail\PaymentConfirmation;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Quote;
+use App\Support\OwnerInbox;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -56,6 +59,15 @@ class MarkPaid
                 Mail::to($payable->email)->queue(new OrderConfirmed($payable));
             } elseif ($payable !== null && filled($payable->email)) {
                 Mail::to($payable->email)->queue(new PaymentConfirmation($payable));
+            }
+
+            // Notify Dirk whenever money lands on a booking or shop order
+            // — Paystack callback, webhook replay, or admin "Mark as paid"
+            // all funnel through here, so he never misses a paid booking.
+            if ($payable instanceof Booking) {
+                Mail::to(OwnerInbox::email())->queue(new BookingPaidOwnerAlert($payable));
+            } elseif ($payable instanceof Order) {
+                Mail::to(OwnerInbox::email())->queue(new OrderPaidOwnerAlert($payable));
             }
 
             return $payment;

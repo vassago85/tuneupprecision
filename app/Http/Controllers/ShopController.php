@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Payment\PaystackCheckoutController;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Accounts\CreateCustomerAccount;
 use App\Services\Paystack\StartPaystackCheckout;
 use App\Shop\Cart;
 use App\Shop\PlaceShopOrder;
@@ -150,14 +151,20 @@ class ShopController extends Controller
         ]);
     }
 
-    public function place(Request $request, Cart $cart, PlaceShopOrder $place, StartPaystackCheckout $starter): RedirectResponse
-    {
+    public function place(
+        Request $request,
+        Cart $cart,
+        PlaceShopOrder $place,
+        StartPaystackCheckout $starter,
+        CreateCustomerAccount $accounts,
+    ): RedirectResponse {
         if (filled($request->input('company'))) {
             return redirect()->route('shop');
         }
 
         $data = $request->validate([
-            'customer_name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:80'],
+            'last_name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             'address_line_1' => ['required', 'string', 'max:160'],
@@ -171,12 +178,22 @@ class ShopController extends Controller
             // or `eft`. Default to `card` so a JS-disabled submit still
             // goes through the primary path.
             'pay_method' => ['nullable', 'in:card,eft'],
+            // Opt-in account creation. Only acted on when the user isn't
+            // already signed in and the email isn't already taken.
+            'create_account' => ['nullable', 'boolean'],
         ]);
+
+        $firstName = trim((string) $data['first_name']);
+        $lastName = trim((string) $data['last_name']);
+        $customerName = trim($firstName.' '.$lastName);
+        $email = mb_strtolower(trim($data['email']));
 
         try {
             $order = $place->place($cart, [
-                'customer_name' => trim($data['customer_name']),
-                'email' => mb_strtolower(trim($data['email'])),
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'customer_name' => $customerName,
+                'email' => $email,
                 'phone' => trim($data['phone']),
                 'address_line_1' => trim($data['address_line_1']),
                 'address_line_2' => filled($data['address_line_2'] ?? null) ? trim((string) $data['address_line_2']) : null,
@@ -190,6 +207,10 @@ class ShopController extends Controller
                 ->route('shop.checkout')
                 ->withErrors($exception->errors())
                 ->with('cart_open', true);
+        }
+
+        if (! $request->user() && $request->boolean('create_account')) {
+            $accounts->createIfNew($email, $customerName);
         }
 
         $payMethod = (string) ($data['pay_method'] ?? 'card');

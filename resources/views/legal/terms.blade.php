@@ -51,29 +51,34 @@
         <p>Shop prices include VAT at {{ $vatPercent }}%. Stock shown on the site is an indication, not a guarantee, until we confirm the order in writing. A sale concludes when we accept your order and confirm that payment has been received.</p>
         <p>Delivery cost, where it applies, is disclosed before the transaction concludes. Merch shipping and returns are set out in the <a href="{{ route('legal.shipping') }}">Shipping Policy</a> and the <a href="{{ route('legal.refunds') }}">Returns &amp; Refunds Policy</a>.</p>
 
-        <h3>6. Rifle builder and firearms</h3>
+        <h3 id="payment">6. Payment processing</h3>
+        <p>Card payments on this site are processed by <strong>Paystack</strong> through a Paystack subaccount belonging to Tune Up Precision, with <strong>Charsley Digital (Pty) Ltd</strong> as the master merchant on the Paystack account. Charsley Digital provides the payment-processing infrastructure only; it has no involvement in the goods, services, course bookings or rifle builds offered by Tune Up Precision, and no claim on the funds beyond the normal Paystack and subaccount fees deducted at settlement.</p>
+        <p>As a result, your bank statement, card statement or payment receipt may show the payment descriptor as <strong>“Charsley Digital”</strong>, <strong>“Paystack”</strong>, or a similar variant rather than “Tune Up Precision”. This is correct and expected — the sale, the service and all customer-facing obligations remain between you and Tune Up Precision. If you need a tax invoice or a payment reference query, contact {{ $name }} through the <a href="{{ route('contact.create') }}">contact form</a>, not Charsley Digital or Paystack.</p>
+        <p>EFT is offered as an alternative. EFT details are shown at the end of the booking or checkout flow and sent in the confirmation email. EFT payments go directly to Tune Up Precision; Charsley Digital is not involved.</p>
+
+        <h3>7. Rifle builder and firearms</h3>
         <p>The rifle builder produces an estimate, not an offer or a quote. A formal quote is issued separately, in writing, and is the document that can be accepted.</p>
         <p>No firearm, frame, receiver or barrelled action is sold, transferred or delivered through this website. All such transfers are completed in person through a licensed dealer under the Firearms Control Act 60 of 2000, against the buyer’s valid licence, competency and the applicable SAPS permits and registers.</p>
         <p>We may refuse or cancel any build or sale we cannot lawfully complete. If you have already paid for a transfer that cannot be completed, we refund that amount.</p>
         <p>Lead times are estimates. They are not a term of the agreement.</p>
         <p>Custom and made-to-specification builds — including chambering work done to your specification — are excluded from the 7-day cooling-off right under section 44(2) of the Electronic Communications and Transactions Act 25 of 2002. That is said again in the <a href="{{ route('legal.refunds') }}">Returns &amp; Refunds Policy</a>.</p>
 
-        <h3>7. Member accounts and videos</h3>
+        <h3>8. Member accounts and videos</h3>
         <p>If you create an account, keep the password to yourself. Gated videos are for the account holder. We may close an account that is shared, abused, or used to copy content.</p>
 
-        <h3>8. Newsletter</h3>
+        <h3>9. Newsletter</h3>
         <p>Subscribe only if you want the monthly note. You can unsubscribe from the link in any newsletter.</p>
 
-        <h3>9. Intellectual property</h3>
+        <h3>10. Intellectual property</h3>
         <p>Site copy, photos, videos, marks and course materials belong to Tune Up Precision or their licensors. You may not copy them for a competing course or commercial use without written permission.</p>
 
-        <h3>10. Privacy</h3>
+        <h3>11. Privacy</h3>
         <p>How we handle personal information is set out in the <a href="{{ route('legal.privacy') }}">Privacy Policy</a>.</p>
 
-        <h3>11. Consumer rights preserved</h3>
+        <h3>12. Consumer rights preserved</h3>
         <p>Nothing in these terms limits any right you have under the Consumer Protection Act 68 of 2008 or the Electronic Communications and Transactions Act 25 of 2002.</p>
 
-        <h3>12. Changes and law</h3>
+        <h3>13. Changes and law</h3>
         <p>We may update these terms. The date at the top is the latest version. South African law applies. If a dispute cannot be resolved through the contact form, the courts of South Africa have jurisdiction, with Gauteng as the preferred forum. Consumer complaints may also be taken to the National Consumer Commission.</p>
       </article>
 

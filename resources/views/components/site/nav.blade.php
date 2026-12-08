@@ -27,6 +27,12 @@
         <span class="cart-badge {{ $cartCount > 0 ? 'show' : '' }}" id="cartBadge">{{ $cartCount }}</span>
       </button>
       @auth
+        @if (auth()->user()->isAdmin())
+          <a href="{{ url('/admin') }}"
+             class="nav-user-in"
+             style="padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)"
+             title="Open the admin dashboard">Dashboard</a>
+        @endif
         <form method="POST" action="{{ route('logout') }}" class="nav-user">
           @csrf
           <span class="nav-user-name">Hi, {{ auth()->user()->firstName() }}</span>
@@ -49,6 +55,9 @@
   <a href="{{ url('/#about') }}">About</a>
   <a href="{{ route('contact.create') }}">Contact</a>
   @auth
+    @if (auth()->user()->isAdmin())
+      <a href="{{ url('/admin') }}" class="btn btn-primary" style="justify-content:center;margin-top:12px">Dashboard</a>
+    @endif
     <form method="POST" action="{{ route('logout') }}" class="mobile-signout">
       @csrf
       <span class="mobile-hello">Signed in as {{ auth()->user()->firstName() }}</span>

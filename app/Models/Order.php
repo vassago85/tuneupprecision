@@ -26,6 +26,8 @@ class Order extends Model
 
     protected $fillable = [
         'reference',
+        'first_name',
+        'last_name',
         'customer_name',
         'email',
         'phone',

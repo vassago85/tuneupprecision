@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 final class PlaceBooking
 {
     /**
-     * @param  array{customer_name: string, email: string, phone: string, rifle: ?string, seats: int}  $details
+     * @param  array{first_name?: ?string, last_name?: ?string, customer_name: string, email: string, phone: string, rifle: ?string, seats: int}  $details
      */
     public function place(TrainingEvent $event, array $details): Booking
     {
@@ -52,6 +52,8 @@ final class PlaceBooking
 
             return Booking::query()->create([
                 'training_event_id' => $locked->id,
+                'first_name' => $details['first_name'] ?? null,
+                'last_name' => $details['last_name'] ?? null,
                 'customer_name' => $details['customer_name'],
                 'email' => $details['email'],
                 'phone' => $details['phone'],

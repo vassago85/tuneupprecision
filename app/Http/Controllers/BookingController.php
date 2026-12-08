@@ -9,6 +9,7 @@ use App\Http\Controllers\Payment\PaystackCheckoutController;
 use App\Mail\BookingPlaced;
 use App\Models\Booking;
 use App\Models\TrainingEvent;
+use App\Services\Accounts\CreateCustomerAccount;
 use App\Services\Paystack\StartPaystackCheckout;
 use App\Support\Eft;
 use App\Support\OwnerInbox;
@@ -39,8 +40,13 @@ class BookingController extends Controller
         ]);
     }
 
-    public function store(Request $request, TrainingEvent $event, PlaceBooking $place, StartPaystackCheckout $starter): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        TrainingEvent $event,
+        PlaceBooking $place,
+        StartPaystackCheckout $starter,
+        CreateCustomerAccount $accounts,
+    ): RedirectResponse {
         abort_unless($place->isBookable($event), 404);
 
         if (filled($request->input('company'))) {
@@ -56,7 +62,8 @@ class BookingController extends Controller
         $seatsLeft = $event->seatsLeft();
 
         $data = $request->validate([
-            'customer_name' => ['required', 'string', 'max:120'],
+            'first_name' => ['required', 'string', 'max:80'],
+            'last_name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             'rifle' => ['nullable', 'string', 'max:160'],
@@ -66,12 +73,22 @@ class BookingController extends Controller
             // Default to `card` so a missing value (e.g. JS-disabled edge
             // case) still goes through the primary path.
             'pay_method' => ['nullable', 'in:card,eft'],
+            // Opt-in account creation. Only acted on when the user isn't
+            // already signed in and the email isn't already taken.
+            'create_account' => ['nullable', 'boolean'],
         ]);
+
+        $firstName = trim((string) $data['first_name']);
+        $lastName = trim((string) $data['last_name']);
+        $customerName = trim($firstName.' '.$lastName);
+        $email = mb_strtolower(trim($data['email']));
 
         try {
             $booking = $place->place($event, [
-                'customer_name' => trim($data['customer_name']),
-                'email' => mb_strtolower(trim($data['email'])),
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'customer_name' => $customerName,
+                'email' => $email,
                 'phone' => trim($data['phone']),
                 'rifle' => filled($data['rifle'] ?? null) ? trim((string) $data['rifle']) : null,
                 'seats' => (int) $data['seats'],
@@ -84,6 +101,10 @@ class BookingController extends Controller
         }
 
         $booking->load('trainingEvent.courseTemplate');
+
+        if (! $request->user() && $request->boolean('create_account')) {
+            $accounts->createIfNew($email, $customerName);
+        }
 
         Mail::to($booking->email)->queue(new BookingPlaced($booking, true));
         Mail::to(OwnerInbox::email())->queue(new BookingPlaced($booking, false));

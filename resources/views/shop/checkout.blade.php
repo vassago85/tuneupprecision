@@ -27,10 +27,17 @@
             </label>
           </div>
 
-          <div class="form-field">
-            <label for="customer_name">Name</label>
-            <input id="customer_name" name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" required>
-            @error('customer_name')<div class="form-err">{{ $message }}</div>@enderror
+          <div class="checkout-pair">
+            <div class="form-field">
+              <label for="first_name">First name</label>
+              <input id="first_name" name="first_name" value="{{ old('first_name') }}" autocomplete="given-name" required>
+              @error('first_name')<div class="form-err">{{ $message }}</div>@enderror
+            </div>
+            <div class="form-field">
+              <label for="last_name">Last name</label>
+              <input id="last_name" name="last_name" value="{{ old('last_name') }}" autocomplete="family-name" required>
+              @error('last_name')<div class="form-err">{{ $message }}</div>@enderror
+            </div>
           </div>
 
           <div class="checkout-pair">
@@ -89,6 +96,13 @@
             </div>
           </div>
 
+          @guest
+            <label class="form-check">
+              <input type="checkbox" name="create_account" value="1" @checked(old('create_account'))>
+              <span>Create an account so I can see my orders. We'll email a link to set your password.</span>
+            </label>
+          @endguest
+
           <label class="form-check">
             <input type="checkbox" name="terms" value="1" @checked(old('terms')) required>
             <span>I agree to the <a class="form-link" href="{{ route('legal.terms') }}">Terms</a>, <a class="form-link" href="{{ route('legal.privacy') }}">Privacy Policy</a>, <a class="form-link" href="{{ route('legal.shipping') }}">Shipping Policy</a> and <a class="form-link" href="{{ route('legal.refunds') }}">Returns &amp; Refunds</a>.</span>
@@ -99,6 +113,9 @@
             <button type="submit" name="pay_method" value="card" class="btn btn-primary" style="width:100%;justify-content:center">
               Place order and pay by card
             </button>
+            <p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.02em;color:var(--muted);text-align:center">
+              Secure payment via Paystack. Your statement may show <strong>Charsley Digital</strong> — that's our payment processor. See <a class="form-link" href="{{ route('legal.terms') }}#payment">Terms &middot; Payment processing</a>.
+            </p>
             <button type="submit" name="pay_method" value="eft" class="btn-link-submit" style="display:block;margin:12px auto 0;background:none;border:0;padding:4px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-decoration:underline">
               Pay by EFT instead
             </button>

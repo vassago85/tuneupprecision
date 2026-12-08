@@ -26,6 +26,8 @@ class Booking extends Model
 
     protected $fillable = [
         'training_event_id',
+        'first_name',
+        'last_name',
         'customer_name',
         'email',
         'phone',

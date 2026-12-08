@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Widgets\KpiStatsWidget;
 use App\Filament\Widgets\LowStockProductsWidget;
 use App\Filament\Widgets\NeedsActionWidget;
+use App\Filament\Widgets\PayoutsWidget;
 use App\Filament\Widgets\RecentActivityWidget;
 use App\Filament\Widgets\UpcomingTrainingWidget;
 use Filament\Http\Middleware\Authenticate;
@@ -82,6 +83,7 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([
                 NeedsActionWidget::class,
                 KpiStatsWidget::class,
+                PayoutsWidget::class,
                 UpcomingTrainingWidget::class,
                 RecentActivityWidget::class,
                 LowStockProductsWidget::class,

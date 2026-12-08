@@ -42,10 +42,17 @@
           </div>
           <input type="hidden" name="ts" value="{{ time() }}">
 
-          <div class="form-field">
-            <label for="customer_name">Name</label>
-            <input id="customer_name" type="text" name="customer_name" value="{{ old('customer_name') }}" autocomplete="name" required>
-            @error('customer_name')<div class="form-err">{{ $message }}</div>@enderror
+          <div class="checkout-pair">
+            <div class="form-field">
+              <label for="first_name">First name</label>
+              <input id="first_name" type="text" name="first_name" value="{{ old('first_name') }}" autocomplete="given-name" required>
+              @error('first_name')<div class="form-err">{{ $message }}</div>@enderror
+            </div>
+            <div class="form-field">
+              <label for="last_name">Last name</label>
+              <input id="last_name" type="text" name="last_name" value="{{ old('last_name') }}" autocomplete="family-name" required>
+              @error('last_name')<div class="form-err">{{ $message }}</div>@enderror
+            </div>
           </div>
 
           <div class="form-field">
@@ -81,6 +88,15 @@
             @error('seats')<div class="form-err">{{ $message }}</div>@enderror
           </div>
 
+          @guest
+            <label class="form-field" style="flex-direction:row;align-items:flex-start;gap:10px">
+              <input type="checkbox" name="create_account" value="1" @checked(old('create_account')) style="margin-top:3px">
+              <span style="font-family:var(--mono);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted)">
+                Create an account so I can see my bookings. We'll email a link to set your password.
+              </span>
+            </label>
+          @endguest
+
           <label class="form-field" style="flex-direction:row;align-items:flex-start;gap:10px">
             <input type="checkbox" name="terms" value="1" @checked(old('terms')) required style="margin-top:3px">
             <span style="font-family:var(--mono);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted)">I agree to the <a class="form-link" href="{{ route('legal.terms') }}">Terms</a>, including the booking cancellation rules, and the <a class="form-link" href="{{ route('legal.privacy') }}">Privacy Policy</a>.</span>
@@ -91,6 +107,9 @@
             <button type="submit" name="pay_method" value="card" class="btn btn-primary" style="width:100%;justify-content:center">
               Reserve and pay by card
             </button>
+            <p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.02em;color:var(--muted);text-align:center">
+              Secure payment via Paystack. Your statement may show <strong>Charsley Digital</strong> — that's our payment processor. See <a class="form-link" href="{{ route('legal.terms') }}#payment">Terms &middot; Payment processing</a>.
+            </p>
             <button type="submit" name="pay_method" value="eft" class="btn-link-submit" style="display:block;margin:12px auto 0;background:none;border:0;padding:4px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-decoration:underline">
               Pay by EFT instead
             </button>

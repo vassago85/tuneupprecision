@@ -189,7 +189,8 @@ class ShopCheckoutTest extends TestCase
     private function customer(): array
     {
         return [
-            'customer_name' => 'Jane Shooter',
+            'first_name' => 'Jane',
+            'last_name' => 'Shooter',
             'email' => 'jane@example.com',
             'phone' => '0820000000',
             'address_line_1' => '1 Range Road',

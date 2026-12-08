@@ -246,7 +246,8 @@ class PayMethodRoutingTest extends TestCase
     private function bookingPayload(array $overrides = []): array
     {
         return array_merge([
-            'customer_name' => 'Sam Shooter',
+            'first_name' => 'Sam',
+            'last_name' => 'Shooter',
             'email' => 'sam@example.com',
             'phone' => '0820000000',
             'rifle' => '6.5 Creedmoor',
@@ -264,7 +265,8 @@ class PayMethodRoutingTest extends TestCase
     private function orderPayload(array $overrides = []): array
     {
         return array_merge([
-            'customer_name' => 'Jane Shooter',
+            'first_name' => 'Jane',
+            'last_name' => 'Shooter',
             'email' => 'jane@example.com',
             'phone' => '0820000000',
             'address_line_1' => '1 Rifle Road',

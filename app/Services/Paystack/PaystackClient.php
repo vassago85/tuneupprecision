@@ -167,6 +167,73 @@ class PaystackClient
     }
 
     /**
+     * List settlement batches. One "settlement" is a single lump sum
+     * Paystack has paid (or is about to pay) to a bank account — for
+     * subaccount splits this is the daily payout into the subaccount's
+     * linked bank. Paged; call multiple times until `meta.pageCount`
+     * is exhausted.
+     *
+     * Docs: https://paystack.com/docs/api/settlement/
+     *
+     * @return array{data: array<int, array<string, mixed>>, meta: array<string, mixed>}
+     */
+    public function listSettlements(
+        ?string $from = null,
+        ?string $to = null,
+        ?string $subaccount = null,
+        int $perPage = 50,
+        int $page = 1,
+    ): array {
+        $query = array_filter([
+            'from' => $from,
+            'to' => $to,
+            'subaccount' => $subaccount,
+            'perPage' => $perPage,
+            'page' => $page,
+        ], static fn ($v) => $v !== null && $v !== '');
+
+        $response = $this->request()
+            ->get($this->baseUrl.'/settlement', $query)
+            ->throw()
+            ->json();
+
+        $this->ensureOk($response, 'listSettlements');
+
+        return [
+            'data' => (array) ($response['data'] ?? []),
+            'meta' => (array) ($response['meta'] ?? []),
+        ];
+    }
+
+    /**
+     * List every transaction included in a given settlement batch.
+     * Lets us tie each `Payment` row back to the day it actually
+     * landed in Dirk's bank.
+     *
+     * @return array{data: array<int, array<string, mixed>>, meta: array<string, mixed>}
+     */
+    public function listSettlementTransactions(
+        int|string $settlementId,
+        int $perPage = 100,
+        int $page = 1,
+    ): array {
+        $response = $this->request()
+            ->get(
+                $this->baseUrl.'/settlement/'.urlencode((string) $settlementId).'/transactions',
+                ['perPage' => $perPage, 'page' => $page],
+            )
+            ->throw()
+            ->json();
+
+        $this->ensureOk($response, 'listSettlementTransactions');
+
+        return [
+            'data' => (array) ($response['data'] ?? []),
+            'meta' => (array) ($response['meta'] ?? []),
+        ];
+    }
+
+    /**
      * Verify the HMAC-SHA512 signature Paystack attaches to every webhook.
      * MUST be run against the raw request body — any re-serialisation of
      * the JSON produces a mismatch.
