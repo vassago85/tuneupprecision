@@ -45,8 +45,9 @@ class SyncPaystackPayoutsCommand extends Command
             return self::FAILURE;
         }
 
-        $this->line("  Settlements synced:  {$result['settlements_synced']}");
-        $this->line("  Transactions linked: {$result['transactions_linked']}");
+        $this->line("  Settlements synced:          {$result['settlements_synced']}");
+        $this->line("  Transactions linked:         {$result['transactions_linked']}");
+        $this->line("  Pending payout alerts sent:  {$result['pending_notifications_sent']}");
 
         return self::SUCCESS;
     }

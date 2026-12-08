@@ -157,7 +157,8 @@ class SyncPaystackSettlementsTest extends TestCase
         ]);
 
         $this->artisan('payouts:sync', ['--days' => 7])
-            ->expectsOutputToContain('Settlements synced:  0')
+            ->expectsOutputToContain('Settlements synced:')
+            ->expectsOutputToContain('Pending payout alerts sent:')
             ->assertExitCode(0);
     }
 

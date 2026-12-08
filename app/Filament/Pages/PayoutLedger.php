@@ -99,11 +99,13 @@ class PayoutLedger extends Page
                     Notification::make()
                         ->title('Settlements synced')
                         ->body(sprintf(
-                            '%d settlement%s pulled, %d transaction%s linked (%s to %s).',
+                            '%d settlement%s pulled, %d transaction%s linked, %d payout alert%s sent (%s to %s).',
                             $result['settlements_synced'],
                             $result['settlements_synced'] === 1 ? '' : 's',
                             $result['transactions_linked'],
                             $result['transactions_linked'] === 1 ? '' : 's',
+                            $result['pending_notifications_sent'],
+                            $result['pending_notifications_sent'] === 1 ? '' : 's',
                             $result['from'],
                             $result['to'],
                         ))

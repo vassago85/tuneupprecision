@@ -31,6 +31,7 @@ class PaystackSettlement extends Model
         'settled_at',
         'raw_payload',
         'synced_at',
+        'pending_notified_at',
     ];
 
     protected function casts(): array
@@ -44,6 +45,7 @@ class PaystackSettlement extends Model
             'settlement_date' => 'date',
             'settled_at' => 'datetime',
             'synced_at' => 'datetime',
+            'pending_notified_at' => 'datetime',
             'raw_payload' => 'array',
         ];
     }

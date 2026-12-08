@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Paystack;
 
+use App\Mail\PaystackSettlementExpected;
 use App\Models\Payment;
 use App\Models\PaystackSettlement;
+use App\Support\OwnerInbox;
 use App\Support\PaystackSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -28,7 +31,7 @@ class SyncPaystackSettlements
     }
 
     /**
-     * @return array{settlements_synced: int, transactions_linked: int, from: string, to: string}
+     * @return array{settlements_synced: int, transactions_linked: int, pending_notifications_sent: int, from: string, to: string}
      */
     public function run(?CarbonImmutable $from = null, ?CarbonImmutable $to = null): array
     {
@@ -39,6 +42,7 @@ class SyncPaystackSettlements
 
         $settlementsSynced = 0;
         $transactionsLinked = 0;
+        $pendingNotificationsSent = 0;
         $page = 1;
         $perPage = 50;
 
@@ -57,6 +61,10 @@ class SyncPaystackSettlements
                 if ($settlementModel !== null) {
                     $settlementsSynced++;
                     $transactionsLinked += $this->linkTransactions($settlementModel);
+
+                    if ($this->notifyIfPending($settlementModel)) {
+                        $pendingNotificationsSent++;
+                    }
                 }
             }
 
@@ -68,9 +76,45 @@ class SyncPaystackSettlements
         return [
             'settlements_synced' => $settlementsSynced,
             'transactions_linked' => $transactionsLinked,
+            'pending_notifications_sent' => $pendingNotificationsSent,
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
         ];
+    }
+
+    /**
+     * Fire the "expect R{x} in your bank" email once per settlement.
+     *
+     * Only sends when the settlement is on the in-flight side of
+     * Paystack's lifecycle (pending / processing / queued) and we
+     * haven't already notified for it. Status is Paystack's own say-so;
+     * we have no bank feed. Settlements that arrive already-success,
+     * or that are failed/reversed, get no email — nothing actionable to
+     * tell Dirk in those cases.
+     *
+     * The timestamp is stamped BEFORE queueing the mail so a mid-run
+     * crash can't double-fire on retry; the trade-off is a dropped
+     * queue job would silently skip the alert for that settlement.
+     */
+    private function notifyIfPending(PaystackSettlement $settlement): bool
+    {
+        if ($settlement->pending_notified_at !== null) {
+            return false;
+        }
+
+        if (! in_array($settlement->status, ['pending', 'processing', 'queued'], true)) {
+            return false;
+        }
+
+        if ((int) $settlement->effective_amount_cents <= 0) {
+            return false;
+        }
+
+        $settlement->forceFill(['pending_notified_at' => now()])->save();
+
+        Mail::to(OwnerInbox::email())->queue(new PaystackSettlementExpected($settlement));
+
+        return true;
     }
 
     /**
