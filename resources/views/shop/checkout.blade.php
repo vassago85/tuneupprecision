@@ -114,7 +114,7 @@
               Place order and pay by card
             </button>
             <p style="margin:10px 0 0;font-family:var(--mono);font-size:11px;letter-spacing:.02em;color:var(--muted);text-align:center">
-              Secure payment via Paystack. Your statement may show <strong>Charsley Digital</strong> — that's our payment processor. See <a class="form-link" href="{{ route('legal.terms') }}#payment">Terms &middot; Payment processing</a>.
+              Secure payment processed by <strong>Paystack</strong>. Your statement may show <strong>Charsley Digital</strong> — that's the Paystack merchant account Tune Up Precision collects into. See <a class="form-link" href="{{ route('legal.terms') }}#payment">Terms &middot; Payment processing</a>.
             </p>
             <button type="submit" name="pay_method" value="eft" class="btn-link-submit" style="display:block;margin:12px auto 0;background:none;border:0;padding:4px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-decoration:underline">
               Pay by EFT instead
