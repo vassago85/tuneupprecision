@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Setting;
 use App\Support\EmailLogger;
 use App\Support\MailSettings;
+use App\Support\PaystackSettings;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
@@ -38,20 +39,25 @@ class AppServiceProvider extends ServiceProvider
             'media-library.max_file_size' => 512 * 1024 * 1024,
         ]);
 
-        // Let the admin-configured mail settings (settings table) override the
-        // .env defaults without a deploy. No-op until the settings table exists.
-        // The settings memo is static, so drop any copy left by a previous app
-        // instance in the same process (tests boot many).
+        // Let the admin-configured mail and Paystack settings (settings
+        // table) override the .env defaults without a deploy. No-ops until
+        // the settings table exists. The settings memo is static, so drop
+        // any copy left by a previous app instance in the same process
+        // (tests boot many).
         Setting::forgetLoaded();
         MailSettings::apply();
+        PaystackSettings::apply();
 
         // Queue workers are long-lived and every site email is queued, so the
         // boot-time apply above would pin the worker to whatever mailer was
         // saved when it started. Re-read before each job and drop resolved
-        // mailer instances so admin changes take effect immediately.
+        // mailer instances so admin changes take effect immediately. The
+        // Paystack settings are re-applied too so a queued refund job sees
+        // any rotated secret without a worker restart.
         Queue::before(function (): void {
             Setting::forgetLoaded();
             MailSettings::apply();
+            PaystackSettings::apply();
             Mail::forgetMailers();
         });
 

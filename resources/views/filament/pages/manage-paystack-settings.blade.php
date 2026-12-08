@@ -29,8 +29,8 @@
             </div>
             <div class="tu-ps-row">
                 <div class="tu-ps-label">
-                    Secret key (.env)
-                    <span class="hint">Never shown. Change in .env on the server.</span>
+                    Secret key
+                    <span class="hint">Set below or in .env. Stored encrypted; never shown.</span>
                 </div>
                 <span class="tu-ps-badge {{ $status['secret_key_set'] ? 'ok' : 'off' }}">
                     {{ $status['secret_key_set'] ? 'Set' : 'Missing' }}
@@ -38,8 +38,8 @@
             </div>
             <div class="tu-ps-row">
                 <div class="tu-ps-label">
-                    Public key (.env)
-                    <span class="hint">Used client-side on the hosted checkout.</span>
+                    Public key
+                    <span class="hint">Set below or in .env. Used client-side on the hosted checkout.</span>
                 </div>
                 <span class="tu-ps-badge {{ $status['public_key_set'] ? 'ok' : 'off' }}">
                     {{ $status['public_key_set'] ? 'Set' : 'Missing' }}
@@ -47,7 +47,7 @@
             </div>
             <div class="tu-ps-row">
                 <div class="tu-ps-label">
-                    Webhook secret (.env)
+                    Webhook signing secret
                     <span class="hint">Optional — falls back to the secret key when blank.</span>
                 </div>
                 <span class="tu-ps-badge {{ $status['webhook_secret_set'] ? 'ok' : 'off' }}">
@@ -57,7 +57,7 @@
             <div class="tu-ps-row">
                 <div class="tu-ps-label">
                     Fallback subaccount (.env)
-                    <span class="hint">Used when nothing is saved in the field below.</span>
+                    <span class="hint">Used only when the Subaccount field below is blank.</span>
                 </div>
                 <code class="tu-ps-value">{{ $status['env_subaccount_code'] ?? '— not set —' }}</code>
             </div>
