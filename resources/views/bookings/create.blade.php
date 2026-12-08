@@ -1,5 +1,6 @@
 @php
     use App\Support\Money;
+    use App\Support\PaystackSettings;
 
     $course = $event->courseTemplate;
     $dateLabel = $event->starts_on?->format('D d M Y');
@@ -8,6 +9,7 @@
     }
     $priceCents = $event->effectivePriceCents();
     $seatsLeft = $event->seatsLeft();
+    $cardEnabled = PaystackSettings::enabled() && $priceCents > 0;
 @endphp
 <x-layouts.site
     :title="'Book '.$course?->title"
@@ -23,7 +25,7 @@
         <h2>Book {{ $course?->title }}.</h2>
         <p>{{ $dateLabel }}@if ($event->venue) · {{ $event->venue }}@endif. {{ $seatsLeft }} of {{ $event->capacity }} seats left.</p>
         @if ($priceCents > 0)
-          <p><strong>{{ Money::format($priceCents, false) }}</strong> per shooter. Submitting this form holds the seat for {{ $holdHours }} hours. Pay by EFT with the booking reference, or the seat is released.</p>
+          <p><strong>{{ Money::format($priceCents, false) }}</strong> per shooter. <strong>Your seat is only confirmed once payment lands.</strong> The hold lasts {{ $holdHours }} hours — if payment hasn't arrived by then, the seat is released.</p>
         @else
           <p>Price for this date is confirmed by Dirk. Submitting this form holds the seat for {{ $holdHours }} hours.</p>
         @endif
@@ -85,7 +87,18 @@
           </label>
           @error('terms')<div class="form-err">{{ $message }}</div>@enderror
 
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Reserve this seat</button>
+          @if ($cardEnabled)
+            <button type="submit" name="pay_method" value="card" class="btn btn-primary" style="width:100%;justify-content:center">
+              Reserve and pay by card
+            </button>
+            <button type="submit" name="pay_method" value="eft" class="btn-link-submit" style="display:block;margin:12px auto 0;background:none;border:0;padding:4px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-decoration:underline">
+              Pay by EFT instead
+            </button>
+          @else
+            <button type="submit" name="pay_method" value="eft" class="btn btn-primary" style="width:100%;justify-content:center">
+              Reserve this seat
+            </button>
+          @endif
         </form>
       </div>
     </div>

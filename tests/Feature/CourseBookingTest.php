@@ -126,7 +126,7 @@ class CourseBookingTest extends TestCase
         $eft = Eft::details();
         $this->get(route('bookings.confirmed'))
             ->assertOk()
-            ->assertSee('Seat held')
+            ->assertSee('Almost done')
             ->assertSee('Sam Shooter')
             ->assertSee($booking->reference)
             ->assertSee($eft['bank_name'])

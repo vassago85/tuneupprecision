@@ -1,6 +1,10 @@
+@php
+    use App\Support\PaystackSettings;
+    $cardEnabled = PaystackSettings::enabled() && $cart->totalCents() > 0;
+@endphp
 <x-layouts.site
     title="Checkout"
-    description="Checkout at Tune Up Precision. Pay by EFT. Prices include VAT. Delivery inside South Africa."
+    description="Checkout at Tune Up Precision. Pay by card or EFT. Prices include VAT. Delivery inside South Africa."
     robots="noindex, follow"
 >
 
@@ -9,7 +13,7 @@
       <div class="reveal">
         <span class="eyebrow">Checkout</span>
         <h2>Where should we send it?</h2>
-        <p class="checkout-intro">Pay by EFT after you place the order. We dispatch once the payment reflects. Delivery is inside South Africa only.</p>
+        <p class="checkout-intro"><strong>Your order is confirmed once payment lands.</strong> We dispatch after that. Delivery is inside South Africa only.</p>
 
         @error('cart')
           <div class="auth-note info">{{ $message }}</div>
@@ -91,7 +95,18 @@
           </label>
           @error('terms')<div class="form-err">{{ $message }}</div>@enderror
 
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Place order</button>
+          @if ($cardEnabled)
+            <button type="submit" name="pay_method" value="card" class="btn btn-primary" style="width:100%;justify-content:center">
+              Place order and pay by card
+            </button>
+            <button type="submit" name="pay_method" value="eft" class="btn-link-submit" style="display:block;margin:12px auto 0;background:none;border:0;padding:4px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-decoration:underline">
+              Pay by EFT instead
+            </button>
+          @else
+            <button type="submit" name="pay_method" value="eft" class="btn btn-primary" style="width:100%;justify-content:center">
+              Place order
+            </button>
+          @endif
         </form>
       </div>
 

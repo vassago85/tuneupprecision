@@ -7,16 +7,19 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Payment\PaystackCheckoutController;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Paystack\StartPaystackCheckout;
 use App\Shop\Cart;
 use App\Shop\PlaceShopOrder;
 use App\Support\Eft;
 use App\Support\PaystackSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class ShopController extends Controller
 {
@@ -147,7 +150,7 @@ class ShopController extends Controller
         ]);
     }
 
-    public function place(Request $request, Cart $cart, PlaceShopOrder $place): RedirectResponse
+    public function place(Request $request, Cart $cart, PlaceShopOrder $place, StartPaystackCheckout $starter): RedirectResponse
     {
         if (filled($request->input('company'))) {
             return redirect()->route('shop');
@@ -164,6 +167,10 @@ class ShopController extends Controller
             'province' => ['required', 'string', Rule::in(self::PROVINCES)],
             'postal_code' => ['required', 'string', 'regex:/^\d{4}$/'],
             'terms' => ['accepted'],
+            // Two submit buttons on the checkout form POST either `card`
+            // or `eft`. Default to `card` so a JS-disabled submit still
+            // goes through the primary path.
+            'pay_method' => ['nullable', 'in:card,eft'],
         ]);
 
         try {
@@ -183,6 +190,30 @@ class ShopController extends Controller
                 ->route('shop.checkout')
                 ->withErrors($exception->errors())
                 ->with('cart_open', true);
+        }
+
+        $payMethod = (string) ($data['pay_method'] ?? 'card');
+        $wantsCard = $payMethod === 'card'
+            && $order->totalCents() > 0
+            && PaystackSettings::enabled();
+
+        if ($wantsCard) {
+            try {
+                $authUrl = $starter->for($order);
+
+                return redirect()->away($authUrl);
+            } catch (Throwable $exception) {
+                Log::error('order.paystack.initialize_failed', [
+                    'order_id' => $order->id,
+                    'reference' => $order->reference,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                return redirect()
+                    ->route('shop.confirmation')
+                    ->with('shop.confirmation', $order->id)
+                    ->with('paystack.status', 'initialize_failed');
+            }
         }
 
         return redirect()
