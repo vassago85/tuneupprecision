@@ -24,6 +24,16 @@ Thanks for placing the order. **Your order is only confirmed and dispatched once
 - **Account number:** {{ $eft['account_number'] }}
 - **Branch code:** {{ $eft['branch_code'] }}
 - **Reference:** {{ $order->reference }}
+
+@if ($payByCardUrl ?? null)
+### Changed your mind? Pay by card instead.
+
+<x-mail::button :url="$payByCardUrl">
+Pay {{ $order->total }} by card
+</x-mail::button>
+
+Secure checkout via Paystack. Card, Apple Pay and Google Pay all accepted. This link stays valid for 72 hours.
+@endif
 @else
 # New shop order
 

@@ -6,6 +6,7 @@ namespace App\Mail;
 
 use App\Models\Booking;
 use App\Support\Eft;
+use App\Support\PaystackPayLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -40,7 +41,13 @@ class BookingPlaced extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        $this->booking->loadMissing('trainingEvent.courseTemplate');
+        $this->booking->loadMissing('trainingEvent.courseTemplate', 'payment');
+
+        // Only offer the "pay by card" button on the customer copy of
+        // the email — Dirk's owner copy doesn't need a payment link.
+        $payByCardUrl = $this->forCustomer
+            ? PaystackPayLink::for($this->booking, PaystackPayLink::EMAIL_LIFETIME_HOURS)
+            : null;
 
         return new Content(
             markdown: 'emails.booking-placed',
@@ -49,6 +56,7 @@ class BookingPlaced extends Mailable implements ShouldQueue
                 'event' => $this->booking->trainingEvent,
                 'forCustomer' => $this->forCustomer,
                 'eft' => Eft::details(),
+                'payByCardUrl' => $payByCardUrl,
             ],
         );
     }

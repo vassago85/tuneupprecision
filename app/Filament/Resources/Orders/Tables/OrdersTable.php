@@ -10,6 +10,7 @@ use App\Filament\Support\CancelOrderAction;
 use App\Filament\Support\DownloadInvoiceAction;
 use App\Filament\Support\FulfillOrderAction;
 use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\ResendPlacedEmailAction;
 use App\Filament\Support\VerifyWithPaystackAction;
 use App\Models\Order;
 use App\Support\Money;
@@ -67,6 +68,7 @@ class OrdersTable
                 ViewAction::make()->label('Open'),
                 VerifyWithPaystackAction::make(),
                 MarkAsPaidAction::make(),
+                ResendPlacedEmailAction::make(),
                 FulfillOrderAction::make(),
                 DownloadInvoiceAction::make(),
                 CancelOrderAction::make(),

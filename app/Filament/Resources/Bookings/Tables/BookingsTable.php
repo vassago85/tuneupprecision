@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Bookings\Tables;
 
 use App\Enums\BookingStatus;
 use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\ResendPlacedEmailAction;
 use App\Filament\Support\VerifyWithPaystackAction;
 use App\Models\Booking;
 use App\Support\Money;
@@ -61,6 +62,7 @@ class BookingsTable
             ->recordActions([
                 VerifyWithPaystackAction::make(),
                 MarkAsPaidAction::make(),
+                ResendPlacedEmailAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([

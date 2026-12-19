@@ -7,6 +7,7 @@ use App\Filament\Support\CancelOrderAction;
 use App\Filament\Support\DownloadInvoiceAction;
 use App\Filament\Support\FulfillOrderAction;
 use App\Filament\Support\MarkAsPaidAction;
+use App\Filament\Support\ResendPlacedEmailAction;
 use App\Filament\Support\VerifyWithPaystackAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
@@ -25,6 +26,7 @@ class ViewOrder extends ViewRecord
         return [
             VerifyWithPaystackAction::make(),
             MarkAsPaidAction::make(),
+            ResendPlacedEmailAction::make(),
             FulfillOrderAction::make(),
             DownloadInvoiceAction::make(),
             CancelOrderAction::make(),

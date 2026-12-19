@@ -6,6 +6,7 @@ namespace App\Mail;
 
 use App\Models\Order;
 use App\Support\Eft;
+use App\Support\PaystackPayLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -40,7 +41,11 @@ class OrderPlaced extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        $this->order->loadMissing('orderItems');
+        $this->order->loadMissing('orderItems', 'payment');
+
+        $payByCardUrl = $this->forCustomer
+            ? PaystackPayLink::for($this->order, PaystackPayLink::EMAIL_LIFETIME_HOURS)
+            : null;
 
         return new Content(
             markdown: 'emails.order-placed',
@@ -48,6 +53,7 @@ class OrderPlaced extends Mailable implements ShouldQueue
                 'order' => $this->order,
                 'forCustomer' => $this->forCustomer,
                 'eft' => Eft::details(),
+                'payByCardUrl' => $payByCardUrl,
             ],
         );
     }

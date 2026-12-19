@@ -22,6 +22,16 @@ Pay **{{ $booking->amount }}** by EFT and use that reference so we can match the
 - **Branch code:** {{ $eft['branch_code'] }}
 
 The seat stays yours until **{{ $heldUntil }}** (Johannesburg). If payment has not arrived by then, the seat is released.
+
+@if ($payByCardUrl ?? null)
+### Changed your mind? Pay by card instead.
+
+<x-mail::button :url="$payByCardUrl">
+Pay {{ $booking->amount }} by card
+</x-mail::button>
+
+Secure checkout via Paystack. Card, Apple Pay and Google Pay all accepted. This link stays valid for 72 hours.
+@endif
 @else
 Dirk will confirm the amount for this date. The seat stays yours until **{{ $heldUntil }}** (Johannesburg).
 @endif
